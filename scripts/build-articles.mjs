@@ -152,7 +152,7 @@ function videoEmbedUrl(value = '') {
   throw new Error(`Nem támogatott vagy érvénytelen videó URL: ${value}`);
 }
 
-const spotlightIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l4 4"/><path d="M8.5 7.5l3-3 3.5 3.5-3 3z"/><path d="M12.5 11.5L21 20H9z" fill="currentColor" fill-opacity="0.22"/></svg>';
+const spotlightIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3l-1 4h6l-1-4"/><path d="M9 7L4.5 19h15L15 7z" fill="currentColor" fill-opacity="0.2"/><ellipse cx="12" cy="19.5" rx="7.5" ry="1.8"/></svg>';
 
 function renderBlock(block, index) {
   if (block.type === 'quote') {
@@ -316,6 +316,7 @@ function renderArticleNavigation(articles, language, currentId) {
     const content = article[language];
     const tags = article.tags || [];
     const active = article.id === currentId;
+    const isSpotlight = tags.includes('in-the-spotlight');
     const searchText = [
       content.title,
       content.deck || '',
@@ -328,7 +329,7 @@ function renderArticleNavigation(articles, language, currentId) {
       ? `<time datetime="${escapeHtml(article.dateAdded)}">${escapeHtml(formatDate(article.dateAdded, language))}</time>`
       : '';
 
-    return `<a class="article-link${active ? ' active' : ''}" href="${articlePath(language, article.id)}#article" data-search="${escapeHtml(searchText)}" data-tags="${escapeHtml(JSON.stringify(tags))}"${active ? ' aria-current="page"' : ''}><strong>${escapeHtml(content.title)}</strong>${date}</a>`;
+    return `<a class="article-link${active ? ' active' : ''}${isSpotlight ? ' is-spotlight' : ''}" href="${articlePath(language, article.id)}#article" data-search="${escapeHtml(searchText)}" data-tags="${escapeHtml(JSON.stringify(tags))}"${active ? ' aria-current="page"' : ''}><strong>${escapeHtml(content.title)}</strong>${date}</a>`;
   }).join('\n');
 }
 
@@ -566,6 +567,10 @@ async function main() {
         `<a href="${articlePath(lang, article.id)}" lang="${lang}" hreflang="${lang}"${lang === language ? ' aria-current="page"' : ''}>${lang.toUpperCase()}</a>`
       ).join('\n        ');
 
+      const isSpotlight = (article.tags || []).includes('in-the-spotlight');
+      const latestSpotlight = articles.find(item => (item.tags || []).includes('in-the-spotlight') && item[language] != null);
+      const latestSpotlightUrl = latestSpotlight ? `${articlePath(language, latestSpotlight.id)}?filter=in-the-spotlight#article` : '';
+
       const articleTags = (article.tags || []).map(tag => {
         const label = tagLabels[tag]?.[language] || tag;
         return `<button type="button" class="article-tag" data-filter-tag="${escapeHtml(tag)}" aria-pressed="false">${escapeHtml(`#${label.replace(/\s+/g, '')}`)}</button>`;
@@ -591,6 +596,10 @@ async function main() {
         searchPlaceholder: escapeHtml(ui.searchPlaceholder),
         filterLabel: escapeHtml(ui.filterLabel),
         tagFilters: renderTagFilters(articles, language),
+        articleClasses: isSpotlight ? ' is-spotlight' : '',
+        spotlightBadge: escapeHtml(ui.spotlightBadge),
+        latestSpotlightUrl: escapeHtml(latestSpotlightUrl),
+        spotlightEyebrow: isSpotlight ? `<p class="spotlight-eyebrow">${spotlightIconSvg}<span>${escapeHtml(ui.spotlightEyebrow)}</span></p>` : '',
         articleMeta: `${dateHtml}<span id="reading-time">${readingMinutes(content.body)} ${escapeHtml(ui.minute)}</span>`,
         articleTags,
         articleTitle: escapeHtml(content.title),

@@ -184,6 +184,9 @@ a { color: inherit; }
 .site-nav a { position: relative; padding: .65rem 0; color: var(--muted); font-weight: 650; text-decoration: none; }
 .site-nav a:hover, .site-nav a.active { color: var(--text); }
 .site-nav a.active::after { content: ""; position: absolute; right: 0; bottom: .35rem; left: 0; height: 2px; background: var(--accent); }
+.site-nav .nav-spotlight-btn { position: relative; display: inline-flex; align-items: center; gap: .38rem; padding: .65rem 0; border: 0; background: none; color: var(--spotlight); font-weight: 650; cursor: pointer; }
+.site-nav .nav-spotlight-btn:hover, .site-nav .nav-spotlight-btn.active { color: var(--spotlight); }
+.site-nav .nav-spotlight-btn.active::after { content: ""; position: absolute; right: 0; bottom: .35rem; left: 0; height: 2px; background: var(--spotlight); }
 
 .controls { display: flex; align-items: center; gap: .65rem; }
 .language-switch { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
@@ -539,9 +542,6 @@ noscript { display: block; padding: 1rem; background: #8b1d24; color: #fff; text
 }
 
 .article-tag[data-filter-tag="in-the-spotlight"] {
-  display: inline-flex;
-  align-items: center;
-  gap: .3rem;
   border-color: var(--spotlight-border);
   background: var(--spotlight-soft);
   color: var(--spotlight);
@@ -567,23 +567,6 @@ noscript { display: block; padding: 1rem; background: #8b1d24; color: #fff; text
   border-color: var(--spotlight);
 }
 
-.spotlight-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: .32rem;
-  margin-bottom: .45rem;
-  padding: .18rem .5rem;
-  border: 1px solid var(--spotlight-border);
-  border-radius: 999px;
-  background: var(--spotlight-soft);
-  color: var(--spotlight);
-  font-size: .64rem;
-  font-weight: 800;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  line-height: 1.2;
-}
-
 .article.is-spotlight {
   --accent: var(--spotlight);
   --accent-contrast: var(--spotlight-contrast);
@@ -594,12 +577,22 @@ noscript { display: block; padding: 1rem; background: #8b1d24; color: #fff; text
   color: var(--spotlight-contrast);
 }
 
+.article.is-spotlight .article-header > .spotlight-eyebrow {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.article.is-spotlight .article-header > .article-meta,
+.article.is-spotlight .article-header > .article-share {
+  grid-row: 2;
+}
+
 .spotlight-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: .42rem;
   width: fit-content;
-  margin: .85rem 0 0;
+  margin: 0 0 .75rem;
   padding: .28rem .7rem;
   border: 1px solid var(--spotlight-border);
   border-radius: 999px;
@@ -610,10 +603,6 @@ noscript { display: block; padding: 1rem; background: #8b1d24; color: #fff; text
   letter-spacing: .09em;
   text-transform: uppercase;
   line-height: 1.2;
-}
-
-.spotlight-eyebrow + #article-title {
-  margin-top: .75rem;
 }
 
 .player-profile {

@@ -96,6 +96,10 @@
 
     <nav id="site-nav" class="site-nav" aria-label="{{navigationLabel}}">
       <a class="active" href="#article" data-ui="articles">Cikkek</a>
+      <button type="button" class="nav-spotlight-btn" data-filter-tag="in-the-spotlight" data-spotlight-href="{{latestSpotlightUrl}}" aria-pressed="false">
+        <svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3l-1 4h6l-1-4"/><path d="M9 7L4.5 19h15L15 7z" fill="currentColor" fill-opacity="0.2"/><ellipse cx="12" cy="19.5" rx="7.5" ry="1.8"/></svg>
+        <span>{{spotlightBadge}}</span>
+      </button>
       <a href="/#about" data-ui="about">Az oldalról</a>
     </nav>
 
@@ -148,6 +152,7 @@
 
       <article id="article" class="article{{articleClasses}}" tabindex="-1">
         <header class="article-header">
+          {{spotlightEyebrow}}
           <div class="article-share" aria-label="{{shareLabel}}">
             <button id="share-article" class="icon-button" type="button" aria-label="{{shareLabel}}" title="{{shareLabel}}" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
@@ -167,7 +172,6 @@
           </div>
           <div class="article-meta">{{articleMeta}}</div>
           <div id="article-tags" class="article-tags">{{articleTags}}</div>
-          {{spotlightEyebrow}}
           <h1 id="article-title">{{articleTitle}}</h1>
           <p id="article-deck" class="article-deck">{{deck}}</p>
         </header>

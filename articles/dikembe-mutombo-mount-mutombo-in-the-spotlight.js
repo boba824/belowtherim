@@ -14,6 +14,21 @@ window.ARTICLES.push({
     body: [
       { type: 'image', src: 'assets/mutombo/mutombo-hero-1994.jpg', alt: 'Dikembe Mutombo az Atlanta Hawks 55-ös mezében a híres mutatóujj-rázással', caption: 'Dikembe Mutombo védjegyévé vált mutatóujj-rázása. 18 NBA-szezonja alatt hat csapatban fordult meg, és mindenhová magával vitte a legendás palánkvédő jelenlétét.' },
 
+      {
+        type: 'profile',
+        title: 'Játékos-adatlap · Dikembe Mutombo',
+        items: [
+          { label: 'Született', value: '1966. június 25., Kinshasa (Kongó)' },
+          { label: 'Poszt / Magasság', value: 'Center · 218 cm (7\'2")' },
+          { label: 'Egyetem', value: 'Georgetown Hoyas (1988–1991)' },
+          { label: 'NBA Draft', value: '1991, 1. kör 4. hely (Denver Nuggets)' },
+          { label: 'NBA-pályafutás', value: '1991–2009 (18 szezon, 6 csapat)' },
+          { label: 'Főbb elismerések', value: '4× Év Védője, 8× All-Star, Hall of Fame (2015)' },
+          { label: 'Visszavonultatott mezszám', value: '#55 (Denver Nuggets, Atlanta Hawks)' },
+          { label: 'Ismertetőjegy', value: '„Not in my house!” – mutatóujj-rázás' }
+        ]
+      },
+
       { type: 'heading', text: 'Kinshasától a Georgetownig: az orvosi pálya helyett a palánk alatt' },
       { text: 'Dikembe Mutombo Mpolondo Mukamba Jean-Jacques Wamutombo 1966. június 25-én született Kinshasában, a Kongói Demokratikus Köztársaság (akkori nevén Zaire) fővárosában. Édesapja, Samuel iskolaigazgatóként és pedagógusként dolgozott, édesanyja, Biamba Marie Mutombo pedig hatalmas fegyelemmel nevelte gyermekeit. Dikembe fiatalon labdarúgással és harcművészetekkel foglalkozott – a kosárlabdával csak 16–17 éves kora körül ismerkedett meg, amikor szokatlan, végül 218 centiméterre nyúló testmagassága már lehetetlenné tette, hogy ne a palánk felé tereljék.' },
       { text: '1987-ben egy USAID-ösztöndíjjal érkezett az Egyesült Államokba, a neves Georgetown Egyetemre. Eredetileg egyáltalán nem profi sportkarrierre készült: orvos akart lenni, hogy hazatérve segíthessen a kongói egészségügyön. A Georgetown legendás vezetőedzője, John Thompson Jr. azonban gyorsan felismerte benne a kivételes fizikai adottságokat, és meggyőzte, hogy csatlakozzon a Hoyas kosárlabdacsapatához.' },
@@ -80,6 +95,21 @@ window.ARTICLES.push({
     deck: 'He set out to become a doctor, and ended up becoming one of the greatest defensive forces in NBA history, a four-time Defensive Player of the Year, and the heart of one of the most iconic playoff upsets ever. The complete career story of Dikembe Mutombo.',
     body: [
       { type: 'image', src: 'assets/mutombo/mutombo-hero-1994.jpg', alt: 'Dikembe Mutombo in his Atlanta Hawks #55 jersey performing his signature finger wag', caption: 'Dikembe Mutombo performing his signature finger wag. Across 18 NBA seasons and six franchises, his rim-protecting presence never faded.' },
+
+      {
+        type: 'profile',
+        title: 'Player Bio · Dikembe Mutombo',
+        items: [
+          { label: 'Born', value: 'June 25, 1966, Kinshasa (DR Congo)' },
+          { label: 'Position / Height', value: 'Center · 7\'2" (218 cm)' },
+          { label: 'College', value: 'Georgetown Hoyas (1988–1991)' },
+          { label: 'NBA Draft', value: '1991, 1st Round, 4th Overall (Denver Nuggets)' },
+          { label: 'NBA Career', value: '1991–2009 (18 seasons, 6 teams)' },
+          { label: 'Major Honors', value: '4× DPOY, 8× All-Star, Hall of Fame (2015)' },
+          { label: 'Retired Jersey', value: '#55 (Denver Nuggets, Atlanta Hawks)' },
+          { label: 'Signature', value: '"Not in my house!" — Finger Wag' }
+        ]
+      },
 
       { type: 'heading', text: 'From Kinshasa to Georgetown: Medicine Dreams and the Paint' },
       { text: 'Dikembe Mutombo Mpolondo Mukamba Jean-Jacques Wamutombo was born on June 25, 1966, in Kinshasa, Democratic Republic of the Congo (then Zaire). His father, Samuel, was a school principal and educator, while his mother, Biamba Marie Mutombo, raised her children with discipline and compassion. Growing up, Dikembe played soccer and practiced martial arts; he did not pick up basketball until around age 16 or 17, when his towering frame—eventually reaching 7-foot-2—made the hardwood impossible to ignore.' },
