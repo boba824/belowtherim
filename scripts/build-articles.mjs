@@ -38,7 +38,9 @@ const labels = {
     noResults: 'Nincs megfelelő cikk.',
     relatedArticlesLabel: 'Kapcsolódó cikkek',
     shareLabel: 'Cikk megosztása',
-    copyLinkLabel: 'Link másolása'
+    copyLinkLabel: 'Link másolása',
+    spotlightBadge: 'Reflektorfényben',
+    spotlightEyebrow: 'Reflektorfényben · Játékosportré'
   },
   en: {
     brand: 'Below the Rim',
@@ -70,7 +72,9 @@ const labels = {
     noResults: 'No matching articles.',
     relatedArticlesLabel: 'Related articles',
     shareLabel: 'Share article',
-    copyLinkLabel: 'Copy link'
+    copyLinkLabel: 'Copy link',
+    spotlightBadge: 'In the Spotlight',
+    spotlightEyebrow: 'In the Spotlight · Player Profile'
   }
 };
 
@@ -85,7 +89,9 @@ const tagLabels = {
   'mamba-mentality': { hu: 'Mamba Mentalitás', en: 'Mamba Mentality' },
   'olympics': { hu: 'Olimpia', en: 'Olympics' },
   'sonics': { hu: 'Sonics', en: 'Sonics' },
-  'playoffs': { hu: 'Rájátszás', en: 'Playoffs' }
+  'playoffs': { hu: 'Rájátszás', en: 'Playoffs' },
+  'in-the-spotlight': { hu: 'Reflektorfényben', en: 'InTheSpotlight' },
+  'dikembe-mutombo': { hu: 'Mutombo', en: 'Mutombo' }
 };
 
 function escapeHtml(value = '') {
@@ -146,6 +152,8 @@ function videoEmbedUrl(value = '') {
   throw new Error(`Nem támogatott vagy érvénytelen videó URL: ${value}`);
 }
 
+const spotlightIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l4 4"/><path d="M8.5 7.5l3-3 3.5 3.5-3 3z"/><path d="M12.5 11.5L21 20H9z" fill="currentColor" fill-opacity="0.22"/></svg>';
+
 function renderBlock(block, index) {
   if (block.type === 'quote') {
     if (!Array.isArray(block.paragraphs)) {
@@ -188,6 +196,17 @@ function renderBlock(block, index) {
     return `<div class="article-table-wrapper"><table class="article-table">${caption}${headers}${rows}</table></div>`;
   }
 
+  if (block.type === 'profile') {
+    const title = block.title
+      ? `<p class="player-profile-title">${spotlightIconSvg}<span>${escapeHtml(block.title)}</span></p>`
+      : '';
+    const items = Array.isArray(block.items)
+      ? block.items.map(item => `<div class="player-profile-item"><dt>${escapeHtml(item.label || '')}</dt><dd>${escapeHtml(item.value || '')}</dd></div>`).join('')
+      : '';
+
+    return `<aside class="player-profile" aria-label="${escapeHtml(block.title || 'Player profile')}">${title}<dl class="player-profile-grid">${items}</dl></aside>`;
+  }
+
   if ((!block.type || block.type === 'paragraph') && typeof block.text === 'string') {
     return `<p>${escapeHtml(block.text)}</p>`;
   }
@@ -201,6 +220,9 @@ function readingMinutes(body) {
     if (block.type === 'heading') return [block.text || ''];
     if (block.type === 'table') {
       return [...(block.headers || []), ...(block.rows?.flat() || [])];
+    }
+    if (block.type === 'profile') {
+      return [block.title || '', ...(block.items || []).flatMap(item => [item.label || '', item.value || ''])];
     }
     return [block.text || ''];
   }).join(' ').trim();

@@ -22,6 +22,14 @@ const tagLabels = {
   'rivalry': {
     hu: 'Rivalizálás',
     en: 'Rivalry'
+  },
+  'in-the-spotlight': {
+    hu: 'Reflektorfényben',
+    en: 'InTheSpotlight'
+  },
+  'dikembe-mutombo': {
+    hu: 'Mutombo',
+    en: 'Mutombo'
   }
 };
 
