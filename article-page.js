@@ -58,14 +58,17 @@
   const searchInput = document.querySelector('#article-search');
   const clearButton = document.querySelector('#clear-filters');
   const noResults = document.querySelector('#no-results');
-  const filterButtons = [...document.querySelectorAll('#tag-filters [data-filter-tag], #article-tags [data-filter-tag]')];
+  const filterButtons = [...document.querySelectorAll('#tag-filters [data-filter-tag], #article-tags [data-filter-tag], #site-nav [data-filter-tag]')];
   const articleLinks = [...document.querySelectorAll('#article-navigation .article-link')].map(link => ({
     link,
     search: normalizeSearch(link.dataset.search || ''),
     tags: JSON.parse(link.dataset.tags || '[]')
   }));
 
-  let selectedTag = null;
+  const initialFilter = new URLSearchParams(location.search).get('filter');
+  let selectedTag = initialFilter && filterButtons.some(button => button.dataset.filterTag === initialFilter)
+    ? initialFilter
+    : null;
 
   function normalizeSearch(value) {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase(language).trim();
@@ -77,7 +80,8 @@
 
     articleLinks.forEach(item => {
       const visible = (!query || item.search.includes(query)) &&
-        (!selectedTag || item.tags.includes(selectedTag));
+        (!selectedTag || item.tags.includes(selectedTag)) &&
+        (!item.tags.includes('mj-hof') || selectedTag === 'mj-hof');
       item.link.hidden = !visible;
       if (visible) visibleCount++;
     });
@@ -97,13 +101,25 @@
 
     filterButtons.forEach(button => {
       button.addEventListener('click', () => {
-        selectedTag = selectedTag === button.dataset.filterTag ? null : button.dataset.filterTag;
+        if (button.closest('#site-nav')) {
+          closeMenu();
+          const targetHref = button.dataset.seriesHref;
+          if (targetHref && new URL(targetHref, location.origin).pathname !== location.pathname) {
+            location.href = targetHref;
+            return;
+          }
+          selectedTag = selectedTag === button.dataset.filterTag ? null : button.dataset.filterTag;
+        } else {
+          selectedTag = selectedTag === button.dataset.filterTag ? null : button.dataset.filterTag;
+        }
+
         applyFilters();
 
-        if (button.closest('#article-tags') && window.matchMedia('(max-width: 820px)').matches) {
+        const isMobile = window.matchMedia('(max-width: 820px)').matches;
+        if ((button.closest('#article-tags') && isMobile) || button.closest('#site-nav')) {
           document.querySelector('#article-list-title')?.scrollIntoView({
             behavior: 'smooth',
-            block: 'start'
+            block: isMobile ? 'start' : 'nearest'
           });
         }
       });

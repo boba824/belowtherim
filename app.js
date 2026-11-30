@@ -22,6 +22,18 @@ const tagLabels = {
   'rivalry': {
     hu: 'Rivalizálás',
     en: 'Rivalry'
+  },
+  'in-the-spotlight': {
+    hu: 'Reflektorfényben',
+    en: 'InTheSpotlight'
+  },
+  'dikembe-mutombo': {
+    hu: 'Mutombo',
+    en: 'Mutombo'
+  },
+  'mj-hof': {
+    hu: 'MJ.HOF',
+    en: 'MJ.HOF'
   }
 };
 
@@ -38,7 +50,11 @@ const uiText = {
     searchPlaceholder: 'Keresés…',
     clearFilters: 'Szűrés törlése',
     noResults: 'Nincs megfelelő cikk.',
-    sourceLabel: 'Forrás:'
+    sourceLabel: 'Forrás:',
+    spotlightBadge: 'Reflektorfényben',
+    spotlightNav: 'Reflektorfényben',
+    spotlightEyebrow: 'Reflektorfényben · Játékosportré',
+    mjHofEyebrow: 'MJ.HOF · Hall of Fame Sorozat'
   },
   en: {
     brand: 'Below the Rim', tagline: 'Basketball stories', menu: 'Menu', articles: 'Articles', about: 'About',
@@ -52,9 +68,16 @@ const uiText = {
     searchPlaceholder: 'Search…',
     clearFilters: 'Clear filters',
     noResults: 'No matching articles.',
-    sourceLabel: 'Source:'
+    sourceLabel: 'Source:',
+    spotlightBadge: 'In the Spotlight',
+    spotlightNav: 'In the Spotlight',
+    spotlightEyebrow: 'In the Spotlight · Player Profile',
+    mjHofEyebrow: 'MJ.HOF · Hall of Fame Series'
   }
 };
+
+const spotlightIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3l-1 4h6l-1-4"/><path d="M9 7L4.5 19h15L15 7z" fill="currentColor" fill-opacity="0.2"/><ellipse cx="12" cy="19.5" rx="7.5" ry="1.8"/></svg>';
+const goatIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8C6 5 3.5 4.2 3 5.5c-.4 1 1 2.7 3 3.5"/><path d="M16 8c2-3 4.5-3.8 5-2.5.4 1-1 2.7-3 3.5"/><path d="M7.5 9.5L9 17l3 3.5L15 17l1.5-7.5-4.5-2z" fill="currentColor" fill-opacity="0.18"/><path d="M10.5 19.5L12 22l1.5-2.5"/></svg>';
 
 function getPreferredLanguage() {
   try {
@@ -98,6 +121,10 @@ function getFilteredArticles() {
     const content = article[state.language];
       if (!content) return false;
     const tags = article.tags || [];
+
+    if (tags.includes('mj-hof') && state.selectedTag !== 'mj-hof') {
+      return false;
+    }
 
     const matchesTag =
       !state.selectedTag ||
@@ -193,8 +220,11 @@ function renderNavigation() {
   nav.innerHTML = '';
 
   filteredArticles.forEach(article => {
+    const tags = article.tags || [];
+    const isSpotlight = tags.includes('in-the-spotlight');
+    const isMjHof = tags.includes('mj-hof');
     const link = document.createElement('a');
-    link.className = `article-link${article.id === state.article.id ? ' active' : ''}`;
+    link.className = `article-link${article.id === state.article.id ? ' active' : ''}${isSpotlight ? ' is-spotlight' : ''}${isMjHof ? ' is-mj-hof' : ''}`;
     link.href = `/articles/${state.language}/${article.id}.html#article`;
 
     const title = document.createElement('strong');
@@ -248,7 +278,30 @@ function renderArticle() {
 
   $('#article-disclaimer').textContent = content.disclaimer;
   $('#article-disclaimer').hidden = !content.disclaimer;
-  $('#article').classList.add('article--preview');
+  const tags = article.tags || [];
+  const isSpotlight = tags.includes('in-the-spotlight');
+  const isMjHof = tags.includes('mj-hof');
+  const articleEl = $('#article');
+  articleEl.classList.add('article--preview');
+  articleEl.classList.toggle('is-spotlight', isSpotlight);
+  articleEl.classList.toggle('is-mj-hof', isMjHof);
+
+  let spotlightEyebrow = $('#spotlight-eyebrow');
+  if (isSpotlight || isMjHof) {
+    if (!spotlightEyebrow) {
+      spotlightEyebrow = document.createElement('p');
+      spotlightEyebrow.id = 'spotlight-eyebrow';
+      spotlightEyebrow.className = 'spotlight-eyebrow';
+      $('.article-header').prepend(spotlightEyebrow);
+    }
+    const eyebrowIcon = isMjHof ? goatIconSvg : spotlightIconSvg;
+    const eyebrowText = isMjHof ? uiText[state.language].mjHofEyebrow : uiText[state.language].spotlightEyebrow;
+    spotlightEyebrow.innerHTML = `${eyebrowIcon}<span>${eyebrowText}</span>`;
+    spotlightEyebrow.hidden = false;
+  } else if (spotlightEyebrow) {
+    spotlightEyebrow.hidden = true;
+  }
+
   $('#article-disclaimer').hidden = true;
 
   const firstParagraph = content.body.find(block =>
@@ -281,6 +334,7 @@ function renderArticle() {
     if (block.type === 'quote') return block.paragraphs;
     if (block.type === 'heading') return [block.text || ''];
     if (block.type === 'table') return [...(block.headers || []), ...(block.rows?.flat() || [])];
+    if (block.type === 'profile') return [block.title || '', ...(block.items || []).flatMap(item => [item.label || '', item.value || ''])];
     return [block.text || ''];
   }).join(' ').trim().split(/\s+/).length;
   $('#reading-time').textContent = `${Math.max(1, Math.ceil(wordCount / 210))} ${uiText[state.language].minute}`;
@@ -330,7 +384,7 @@ function updateFilterControls() {
   $('#clear-filters').hidden = !hasActiveFilter;
 }
 
-function toggleTagFilter(tag) {
+function toggleTagFilter(tag, options = {}) {
   state.selectedTag =
     state.selectedTag === tag ? null : tag;
 
@@ -339,16 +393,17 @@ function toggleTagFilter(tag) {
   updateFilterControls();
   updateArticleTagStates();
 
-  if (window.matchMedia('(max-width: 820px)').matches) {
+  const isMobile = window.matchMedia('(max-width: 820px)').matches;
+  if (isMobile || options.fromNav) {
     $('#article-list-title').scrollIntoView({
       behavior: 'smooth',
-      block: 'start'
+      block: isMobile ? 'start' : 'nearest'
     });
   }
 }
 
 function updateArticleTagStates() {
-  $$('#article-tags [data-filter-tag]').forEach(button => {
+  $$('#article-tags [data-filter-tag], #site-nav [data-filter-tag]').forEach(button => {
     const active =
       button.dataset.filterTag === state.selectedTag;
 
@@ -377,6 +432,7 @@ $('#clear-filters').addEventListener('click', () => {
   renderTagFilters();
   renderNavigation();
   updateFilterControls();
+  updateArticleTagStates();
 });
 
 $$('[data-language]').forEach(button => button.addEventListener('click', () => {
@@ -423,7 +479,21 @@ document.addEventListener('click', event => {
     return;
   }
 
-  toggleTagFilter(tagButton.dataset.filterTag);
+  const fromNav = Boolean(tagButton.closest('#site-nav'));
+  if (fromNav) {
+    $('#site-nav').classList.remove('open');
+    $('.menu-toggle').setAttribute('aria-expanded', 'false');
+    const targetArticle = tagButton.dataset.filterTag === 'mj-hof'
+      ? (window.ARTICLES.find(article => article.id === 'sam-smith-mj-hof-part-1-introduction' && article[state.language]) ||
+         window.ARTICLES.find(article => (article.tags || []).includes('mj-hof') && article[state.language]))
+      : window.ARTICLES.find(article => (article.tags || []).includes(tagButton.dataset.filterTag) && article[state.language]);
+    if (targetArticle) {
+      location.href = `/articles/${state.language}/${targetArticle.id}.html?filter=${encodeURIComponent(tagButton.dataset.filterTag)}#article`;
+      return;
+    }
+  }
+
+  toggleTagFilter(tagButton.dataset.filterTag, { fromNav });
 });
 
 // Kezdeti oldalbetöltés
