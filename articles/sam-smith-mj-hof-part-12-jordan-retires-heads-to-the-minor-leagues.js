@@ -6,7 +6,7 @@ window.ARTICLES.push({
   dateAdded: '2026-11-04',
   author: 'Sam Smith',
   source: 'nba.com / Chicago Bulls',
-  tags: ['michael-jordan', 'chicago-bulls', 'hall-of-fame'],
+  tags: ['mj-hof', 'michael-jordan', 'chicago-bulls', 'hall-of-fame'],
 
   hu: {
     title: 'MJ.HOF - 12. Rész: Jordan visszavonul, és az alsóbb ligák felé veszi az irányt',

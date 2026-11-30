@@ -80,7 +80,8 @@
 
     articleLinks.forEach(item => {
       const visible = (!query || item.search.includes(query)) &&
-        (!selectedTag || item.tags.includes(selectedTag));
+        (!selectedTag || item.tags.includes(selectedTag)) &&
+        (!item.tags.includes('mj-hof') || selectedTag === 'mj-hof');
       item.link.hidden = !visible;
       if (visible) visibleCount++;
     });
@@ -102,12 +103,12 @@
       button.addEventListener('click', () => {
         if (button.closest('#site-nav')) {
           closeMenu();
-          const targetHref = button.dataset.spotlightHref;
+          const targetHref = button.dataset.seriesHref;
           if (targetHref && new URL(targetHref, location.origin).pathname !== location.pathname) {
             location.href = targetHref;
             return;
           }
-          selectedTag = button.dataset.filterTag;
+          selectedTag = selectedTag === button.dataset.filterTag ? null : button.dataset.filterTag;
         } else {
           selectedTag = selectedTag === button.dataset.filterTag ? null : button.dataset.filterTag;
         }

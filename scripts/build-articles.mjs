@@ -40,7 +40,8 @@ const labels = {
     shareLabel: 'Cikk megosztása',
     copyLinkLabel: 'Link másolása',
     spotlightBadge: 'Reflektorfényben',
-    spotlightEyebrow: 'Reflektorfényben · Játékosportré'
+    spotlightEyebrow: 'Reflektorfényben · Játékosportré',
+    mjHofEyebrow: 'MJ.HOF · Hall of Fame Sorozat'
   },
   en: {
     brand: 'Below the Rim',
@@ -74,7 +75,8 @@ const labels = {
     shareLabel: 'Share article',
     copyLinkLabel: 'Copy link',
     spotlightBadge: 'In the Spotlight',
-    spotlightEyebrow: 'In the Spotlight · Player Profile'
+    spotlightEyebrow: 'In the Spotlight · Player Profile',
+    mjHofEyebrow: 'MJ.HOF · Hall of Fame Series'
   }
 };
 
@@ -91,7 +93,8 @@ const tagLabels = {
   'sonics': { hu: 'Sonics', en: 'Sonics' },
   'playoffs': { hu: 'Rájátszás', en: 'Playoffs' },
   'in-the-spotlight': { hu: 'Reflektorfényben', en: 'InTheSpotlight' },
-  'dikembe-mutombo': { hu: 'Mutombo', en: 'Mutombo' }
+  'dikembe-mutombo': { hu: 'Mutombo', en: 'Mutombo' },
+  'mj-hof': { hu: 'MJ.HOF', en: 'MJ.HOF' }
 };
 
 function escapeHtml(value = '') {
@@ -153,6 +156,7 @@ function videoEmbedUrl(value = '') {
 }
 
 const spotlightIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3l-1 4h6l-1-4"/><path d="M9 7L4.5 19h15L15 7z" fill="currentColor" fill-opacity="0.2"/><ellipse cx="12" cy="19.5" rx="7.5" ry="1.8"/></svg>';
+const goatIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8C6 5 3.5 4.2 3 5.5c-.4 1 1 2.7 3 3.5"/><path d="M16 8c2-3 4.5-3.8 5-2.5.4 1-1 2.7-3 3.5"/><path d="M7.5 9.5L9 17l3 3.5L15 17l1.5-7.5-4.5-2z" fill="currentColor" fill-opacity="0.18"/><path d="M10.5 19.5L12 22l1.5-2.5"/></svg>';
 
 function renderBlock(block, index) {
   if (block.type === 'quote') {
@@ -307,7 +311,7 @@ async function loadArticles() {
 
   return articles.sort((a, b) =>
     String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')) ||
-    a.id.localeCompare(b.id)
+    a.id.localeCompare(b.id, undefined, { numeric: true })
   );
 }
 
@@ -317,6 +321,7 @@ function renderArticleNavigation(articles, language, currentId) {
     const tags = article.tags || [];
     const active = article.id === currentId;
     const isSpotlight = tags.includes('in-the-spotlight');
+    const isMjHof = tags.includes('mj-hof');
     const searchText = [
       content.title,
       content.deck || '',
@@ -329,7 +334,7 @@ function renderArticleNavigation(articles, language, currentId) {
       ? `<time datetime="${escapeHtml(article.dateAdded)}">${escapeHtml(formatDate(article.dateAdded, language))}</time>`
       : '';
 
-    return `<a class="article-link${active ? ' active' : ''}${isSpotlight ? ' is-spotlight' : ''}" href="${articlePath(language, article.id)}#article" data-search="${escapeHtml(searchText)}" data-tags="${escapeHtml(JSON.stringify(tags))}"${active ? ' aria-current="page"' : ''}><strong>${escapeHtml(content.title)}</strong>${date}</a>`;
+    return `<a class="article-link${active ? ' active' : ''}${isSpotlight ? ' is-spotlight' : ''}${isMjHof ? ' is-mj-hof' : ''}" href="${articlePath(language, article.id)}#article" data-search="${escapeHtml(searchText)}" data-tags="${escapeHtml(JSON.stringify(tags))}"${active ? ' aria-current="page"' : ''}${isMjHof ? ' hidden' : ''}><strong>${escapeHtml(content.title)}</strong>${date}</a>`;
   }).join('\n');
 }
 
@@ -567,14 +572,23 @@ async function main() {
         `<a href="${articlePath(lang, article.id)}" lang="${lang}" hreflang="${lang}"${lang === language ? ' aria-current="page"' : ''}>${lang.toUpperCase()}</a>`
       ).join('\n        ');
 
-      const isSpotlight = (article.tags || []).includes('in-the-spotlight');
+      const tags = article.tags || [];
+      const isSpotlight = tags.includes('in-the-spotlight');
+      const isMjHof = tags.includes('mj-hof');
       const latestSpotlight = articles.find(item => (item.tags || []).includes('in-the-spotlight') && item[language] != null);
       const latestSpotlightUrl = latestSpotlight ? `${articlePath(language, latestSpotlight.id)}?filter=in-the-spotlight#article` : '';
+      const latestMjHof = articles.find(item => item.id === 'sam-smith-mj-hof-part-1-introduction' && item[language] != null) ||
+        articles.find(item => (item.tags || []).includes('mj-hof') && item[language] != null);
+      const latestMjHofUrl = latestMjHof ? `${articlePath(language, latestMjHof.id)}?filter=mj-hof#article` : '';
 
-      const articleTags = (article.tags || []).map(tag => {
+      const articleTags = tags.map(tag => {
         const label = tagLabels[tag]?.[language] || tag;
         return `<button type="button" class="article-tag" data-filter-tag="${escapeHtml(tag)}" aria-pressed="false">${escapeHtml(`#${label.replace(/\s+/g, '')}`)}</button>`;
       }).join('');
+
+      const eyebrowHtml = isMjHof
+        ? `<p class="spotlight-eyebrow">${goatIconSvg}<span>${escapeHtml(ui.mjHofEyebrow)}</span></p>`
+        : (isSpotlight ? `<p class="spotlight-eyebrow">${spotlightIconSvg}<span>${escapeHtml(ui.spotlightEyebrow)}</span></p>` : '');
 
       const values = {
         ...renderSeoExtras(article, language),
@@ -596,10 +610,11 @@ async function main() {
         searchPlaceholder: escapeHtml(ui.searchPlaceholder),
         filterLabel: escapeHtml(ui.filterLabel),
         tagFilters: renderTagFilters(articles, language),
-        articleClasses: isSpotlight ? ' is-spotlight' : '',
+        articleClasses: `${isSpotlight ? ' is-spotlight' : ''}${isMjHof ? ' is-mj-hof' : ''}`,
         spotlightBadge: escapeHtml(ui.spotlightBadge),
         latestSpotlightUrl: escapeHtml(latestSpotlightUrl),
-        spotlightEyebrow: isSpotlight ? `<p class="spotlight-eyebrow">${spotlightIconSvg}<span>${escapeHtml(ui.spotlightEyebrow)}</span></p>` : '',
+        latestMjHofUrl: escapeHtml(latestMjHofUrl),
+        spotlightEyebrow: eyebrowHtml,
         articleMeta: `${dateHtml}<span id="reading-time">${readingMinutes(content.body)} ${escapeHtml(ui.minute)}</span>`,
         articleTags,
         articleTitle: escapeHtml(content.title),

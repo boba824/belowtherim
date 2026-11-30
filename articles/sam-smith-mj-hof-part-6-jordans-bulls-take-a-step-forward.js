@@ -6,7 +6,7 @@ window.ARTICLES.push({
   dateAdded: '2026-11-04',
   author: 'Sam Smith',
   source: 'nba.com / Chicago Bulls',
-  tags: ['michael-jordan', 'chicago-bulls', 'hall-of-fame'],
+  tags: ['mj-hof', 'michael-jordan', 'chicago-bulls', 'hall-of-fame'],
 
   hu: {
     title: 'MJ.HOF - 6. Rész: Jordan Bullsza lépést tesz előre',
