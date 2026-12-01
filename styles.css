@@ -517,7 +517,10 @@ noscript { display: block; padding: 1rem; background: #8b1d24; color: #fff; text
   .page-layout > .article,
   .page-layout > .article-list { grid-column: 1; grid-row: auto; }
   .article-list { position: static; max-height: none; overflow-y: visible; padding-right: 0; padding-left: 0; }
-  .article-list nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .article-list nav { display: grid; grid-template-columns: 1fr; max-height: min(26.5rem, 58vh); overflow-y: auto; overscroll-behavior: contain; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .article-list nav::-webkit-scrollbar { width: 5px; }
+  .article-list nav::-webkit-scrollbar-track { background: transparent; }
+  .article-list nav::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
   .hero { padding-top: 1rem; padding-bottom: 1.5rem; }
   .hero #hero-title { font-size: clamp(1.8rem, 6vw, 3rem); }
   .hero-heading { font-size: clamp(1.3rem, 5vw, 3rem); gap: .3em; }
