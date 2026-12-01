@@ -115,7 +115,7 @@
 
         applyFilters();
 
-        const isMobile = window.matchMedia('(max-width: 820px)').matches;
+        const isMobile = window.matchMedia('(max-width: 820px), (max-height: 500px) and (max-width: 1024px), (hover: none) and (pointer: coarse) and (max-width: 960px)').matches;
         if ((button.closest('#article-tags') && isMobile) || button.closest('#site-nav')) {
           document.querySelector('#article-list-title')?.scrollIntoView({
             behavior: 'smooth',
