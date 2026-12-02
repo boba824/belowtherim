@@ -1,0 +1,16 @@
+---
+import { labels, type Language } from '../data/i18n';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+const ui = labels[language];
+const year = new Date().getUTCFullYear();
+---
+
+<footer class="site-footer">
+  <span>© <span id="year">{year}</span> <a href="mailto:belowtherim@outlook.com" data-ui="brand">{ui.brand}</a></span>
+  <span data-ui="footerText">{ui.footerText}</span>
+</footer>

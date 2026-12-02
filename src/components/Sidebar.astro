@@ -1,0 +1,110 @@
+---
+import type { ArticleEntry } from '../data/articles';
+import {
+  articlePath,
+  formatDate,
+  formatTagLabel,
+  labels,
+  tagLabels,
+  type Language
+} from '../data/i18n';
+
+interface Props {
+  language: Language;
+  articles: ArticleEntry[];
+  tags: string[];
+  currentId?: string | null;
+  showComingSoon?: boolean;
+}
+
+const {
+  language,
+  articles,
+  tags,
+  currentId = null,
+  showComingSoon = false
+} = Astro.props;
+
+const ui = labels[language];
+---
+
+<aside class="article-list" aria-labelledby="article-list-title">
+  <div class="aside-heading">
+    <p class="eyebrow" data-ui="archiveLabel">{ui.archiveLabel}</p>
+    <h2 id="article-list-title" data-ui="allArticlesLabel">{ui.allArticlesLabel}</h2>
+  </div>
+
+  <div class="archive-filters" id="archive-filters">
+    <label class="search-field">
+      <span class="sr-only" data-ui="searchLabel">{ui.searchLabel}</span>
+      <input
+        id="article-search"
+        type="search"
+        data-ui-placeholder="searchPlaceholder"
+        placeholder={ui.searchPlaceholder}
+        autocomplete="off"
+      />
+    </label>
+
+    <div id="tag-filters" class="tag-filters" aria-label={ui.filterLabel}>
+      {tags.map(tag => (
+        <button
+          type="button"
+          class="article-tag"
+          data-filter-tag={tag}
+          aria-pressed="false"
+        >
+          {formatTagLabel(tag, language)}
+        </button>
+      ))}
+    </div>
+
+    <button
+      id="clear-filters"
+      class="clear-filters"
+      type="button"
+      hidden
+      data-ui="clearFilters"
+    >
+      {ui.clearFilters}
+    </button>
+  </div>
+
+  <nav id="article-navigation" aria-label={ui.allArticlesLabel}>
+    {articles.map(article => {
+      const a = article.data;
+      const active = a.articleId === currentId;
+      const isSpotlight = a.tags.includes('in-the-spotlight');
+      const isMjHof = a.tags.includes('mj-hof');
+      const searchText = [
+        a.title,
+        a.deck || '',
+        a.author || '',
+        ...a.tags,
+        ...a.tags.map(tag => tagLabels[tag]?.[language] || tag)
+      ].join(' ');
+
+      return (
+        <a
+          class:list={[
+            'article-link',
+            { active, 'is-spotlight': isSpotlight, 'is-mj-hof': isMjHof }
+          ]}
+          href={`${articlePath(language, a.articleId)}#article`}
+          data-search={searchText}
+          data-tags={JSON.stringify(a.tags)}
+          aria-current={active ? 'page' : undefined}
+          hidden={isMjHof ? true : undefined}
+        >
+          <strong>{a.title}</strong>
+          {a.dateAdded && (
+            <time datetime={a.dateAdded}>{formatDate(a.dateAdded, language)}</time>
+          )}
+        </a>
+      );
+    })}
+  </nav>
+
+  <p id="no-results" class="no-results" hidden data-ui="noResults">{ui.noResults}</p>
+  {showComingSoon && <p class="coming-soon" data-ui="moreSoon">{ui.moreSoon}</p>}
+</aside>

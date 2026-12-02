@@ -1,0 +1,530 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Footer from '../components/Footer.astro';
+import {
+  getAllArticles,
+  getArticlesByLanguage,
+  getAvailableTags
+} from '../data/articles';
+import {
+  articlePath,
+  DOMAIN,
+  formatDate,
+  formatTagLabel,
+  labels,
+  tagLabels
+} from '../data/i18n';
+
+const allArticles = await getAllArticles();
+const huArticles = getArticlesByLanguage(allArticles, 'hu');
+const huTags = getAvailableTags(huArticles);
+const defaultArticle = huArticles.find(a => !a.data.tags.includes('mj-hof')) || huArticles[0];
+
+// Build lightweight bilingual index (no full bodies!) for instant client-side switching & filtering
+const byId = new Map<string, Record<string, unknown>>();
+for (const entry of allArticles) {
+  const a = entry.data;
+  if (!byId.has(a.articleId)) {
+    byId.set(a.articleId, {
+      id: a.articleId,
+      date: a.date || '',
+      dateAdded: a.dateAdded || '',
+      author: a.author || '',
+      source: a.source || '',
+      tags: a.tags
+    });
+  }
+  const record = byId.get(a.articleId)!;
+  record[a.language] = {
+    title: a.title,
+    deck: a.deck,
+    previewText: a.previewText,
+    readingMinutes: a.readingMinutes || 1
+  };
+}
+
+const archivePayload = {
+  articles: [...byId.values()],
+  labels,
+  tagLabels
+};
+
+const ui = labels.hu;
+const first = defaultArticle?.data;
+const firstIsSpotlight = first?.tags.includes('in-the-spotlight') || false;
+const firstIsMjHof = first?.tags.includes('mj-hof') || false;
+---
+
+<BaseLayout
+  language="hu"
+  title={ui.homeTitle}
+  description={ui.homeDescription}
+  canonical={`${DOMAIN}/`}
+>
+  <Header language="hu" isHome={true} />
+
+  <main>
+    <div class="page-layout">
+      <Hero language="hu" isHome={true} />
+
+      <Sidebar
+        language="hu"
+        articles={huArticles}
+        tags={huTags}
+        currentId={first?.articleId || null}
+        showComingSoon={true}
+      />
+
+      {first && (
+        <article
+          id="article"
+          class:list={[
+            'article',
+            'article--preview',
+            { 'is-spotlight': firstIsSpotlight, 'is-mj-hof': firstIsMjHof }
+          ]}
+          tabindex="-1"
+          aria-live="polite"
+        >
+          <header class="article-header">
+            <div class="article-meta">
+              <time
+                id="article-date"
+                datetime={first.date || ''}
+                hidden={!first.date}
+              >
+                {first.date ? formatDate(first.date, 'hu') : ''}
+              </time>
+              <span id="article-meta-separator" aria-hidden="true" hidden={!first.date}>•</span>
+              <span id="reading-time">{first.readingMinutes || 1} {ui.minute}</span>
+            </div>
+
+            <div id="article-tags" class="article-tags">
+              {first.tags.map(tag => (
+                <button
+                  type="button"
+                  class="article-tag"
+                  data-filter-tag={tag}
+                  aria-pressed="false"
+                >
+                  {formatTagLabel(tag, 'hu')}
+                </button>
+              ))}
+            </div>
+
+            <h2 id="article-title">{first.title}</h2>
+            <p id="article-deck" class="article-deck">{first.deck}</p>
+          </header>
+
+          <div id="article-disclaimer" class="disclaimer" hidden></div>
+          <div id="article-body" class="article-body">
+            {first.previewText && <p>{first.previewText}</p>}
+          </div>
+          <a
+            id="article-continue"
+            class="article-continue"
+            href={`${articlePath('hu', first.articleId)}#article`}
+          >
+            {ui.continueReading}
+          </a>
+
+          <footer class="article-footer">
+            <div class="article-credits">
+              <p>
+                <span data-ui="authorLabel">{ui.authorLabel}</span>
+                {' '}
+                <strong id="article-author">{first.author}</strong>
+              </p>
+              <p id="article-source-row" hidden={!first.source}>
+                <span data-ui="sourceLabel">{ui.sourceLabel}</span>
+                {' '}
+                <strong id="article-source">{first.source}</strong>
+              </p>
+            </div>
+
+            <button
+              id="back-to-top"
+              type="button"
+              class="text-button"
+              data-ui="backToTopHome"
+            >
+              {ui.backToTopHome}
+            </button>
+          </footer>
+        </article>
+      )}
+    </div>
+
+    <section id="about" class="about-section" aria-labelledby="about-title">
+      <p class="eyebrow" data-ui="aboutEyebrow">{ui.aboutEyebrow}</p>
+      <h2 id="about-title" data-ui="aboutTitle">{ui.aboutTitle}</h2>
+      <p data-ui="aboutText">{ui.aboutText}</p>
+    </section>
+  </main>
+
+  <Footer language="hu" />
+
+  <noscript>Az oldal nyelv- és témaváltásához engedélyezni kell a JavaScriptet.</noscript>
+
+  <script
+    id="archive-data"
+    type="application/json"
+    set:html={JSON.stringify(archivePayload).replace(/</g, '\\u003c')}
+  />
+
+  <script is:inline>
+    (() => {
+      const payloadEl = document.querySelector('#archive-data');
+      if (!payloadEl) return;
+      const { articles: ARTICLES, labels: uiText, tagLabels } = JSON.parse(payloadEl.textContent || '{}');
+      if (!Array.isArray(ARTICLES) || !ARTICLES.length) return;
+
+      const spotlightIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3l-1 4h6l-1-4"/><path d="M9 7L4.5 19h15L15 7z" fill="currentColor" fill-opacity="0.2"/><ellipse cx="12" cy="19.5" rx="7.5" ry="1.8"/></svg>';
+      const goatIconSvg = '<svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8C6 5 3.5 4.2 3 5.5c-.4 1 1 2.7 3 3.5"/><path d="M16 8c2-3 4.5-3.8 5-2.5.4 1-1 2.7-3 3.5"/><path d="M7.5 9.5L9 17l3 3.5L15 17l1.5-7.5-4.5-2z" fill="currentColor" fill-opacity="0.18"/><path d="M10.5 19.5L12 22l1.5-2.5"/></svg>';
+
+      function getPreferredLanguage() {
+        try {
+          const saved = localStorage.getItem('language');
+          if (['hu', 'en'].includes(saved)) return saved;
+        } catch {}
+        return /^hu(?:-|$)/i.test(navigator.language || '') ? 'hu' : 'en';
+      }
+
+      // Legacy hash redirect (/#article-id -> /articles/{lang}/{id}.html)
+      function redirectLegacyArticle() {
+        if (!['/', '/index.html'].includes(location.pathname)) return false;
+        if (!location.hash) return false;
+
+        let articleId;
+        try {
+          articleId = decodeURIComponent(location.hash.slice(1));
+        } catch {
+          return false;
+        }
+
+        if (['about', 'article'].includes(articleId)) return false;
+
+        const match = ARTICLES.find(item => item.id === articleId);
+        if (!match) return false;
+
+        const preferred = getPreferredLanguage();
+        const lang = [preferred, 'hu', 'en'].find(l => match[l] != null);
+        if (!lang) return false;
+
+        const target = new URL(`/articles/${lang}/${match.id}.html`, location.origin);
+        target.search = location.search;
+        location.replace(target.href);
+        return true;
+      }
+
+      if (redirectLegacyArticle()) return;
+      window.addEventListener('hashchange', redirectLegacyArticle);
+
+      const $ = selector => document.querySelector(selector);
+      const $$ = selector => [...document.querySelectorAll(selector)];
+
+      const state = {
+        language: getPreferredLanguage(),
+        article: ARTICLES.find(a => !(a.tags || []).includes('mj-hof')) || ARTICLES[0],
+        searchQuery: '',
+        selectedTag: null
+      };
+
+      function formatDate(date, language) {
+        return new Intl.DateTimeFormat(language === 'hu' ? 'hu-HU' : 'en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC'
+        }).format(new Date(`${date}T12:00:00Z`));
+      }
+
+      function normalizeSearchValue(value = '') {
+        return value
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLocaleLowerCase(state.language === 'hu' ? 'hu-HU' : 'en-US')
+          .trim();
+      }
+
+      function formatHashtag(label) {
+        return `#${label.replace(/\s+/g, '')}`;
+      }
+
+      function getFilteredArticles() {
+        const query = normalizeSearchValue(state.searchQuery);
+        return ARTICLES.filter(article => {
+          const content = article[state.language];
+          if (!content) return false;
+          const tags = article.tags || [];
+
+          if (tags.includes('mj-hof') && state.selectedTag !== 'mj-hof') {
+            return false;
+          }
+
+          const matchesTag = !state.selectedTag || tags.includes(state.selectedTag);
+          const tagNames = tags.map(tag => tagLabels[tag]?.[state.language] || tag);
+          const searchableText = normalizeSearchValue(
+            [content.title, content.deck, article.author, ...tags, ...tagNames].join(' ')
+          );
+          const matchesSearch = !query || searchableText.includes(query);
+
+          return matchesTag && matchesSearch;
+        });
+      }
+
+      function getAvailableTags() {
+        return [...new Set(ARTICLES.flatMap(article => article.tags || []))];
+      }
+
+      function renderTagFilters() {
+        const container = $('#tag-filters');
+        if (!container) return;
+        const tags = getAvailableTags();
+        container.innerHTML = tags
+          .map(tag => {
+            const label = tagLabels[tag]?.[state.language] || tag;
+            const active = state.selectedTag === tag;
+            return `<button type="button" class="article-tag${active ? ' active' : ''}" data-filter-tag="${tag}" aria-pressed="${active}">${formatHashtag(label)}</button>`;
+          })
+          .join('');
+      }
+
+      function renderUI() {
+        document.documentElement.lang = state.language;
+        $$('[data-ui]').forEach(node => {
+          const value = uiText[state.language][node.dataset.ui];
+          if (value) node.textContent = value;
+        });
+        $$('[data-ui-placeholder]').forEach(node => {
+          const value = uiText[state.language][node.dataset.uiPlaceholder];
+          if (value) node.placeholder = value;
+        });
+        $$('[data-language]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.language === state.language));
+        });
+      }
+
+      function renderNavigation() {
+        const nav = $('#article-navigation');
+        if (!nav) return;
+        const filteredArticles = getFilteredArticles();
+        nav.innerHTML = '';
+
+        filteredArticles.forEach(article => {
+          const tags = article.tags || [];
+          const isSpotlight = tags.includes('in-the-spotlight');
+          const isMjHof = tags.includes('mj-hof');
+          const link = document.createElement('a');
+          link.className = `article-link${article.id === state.article.id ? ' active' : ''}${isSpotlight ? ' is-spotlight' : ''}${isMjHof ? ' is-mj-hof' : ''}`;
+          link.href = `/articles/${state.language}/${article.id}.html#article`;
+
+          const title = document.createElement('strong');
+          title.textContent = article[state.language].title;
+          link.append(title);
+
+          if (article.dateAdded) {
+            const date = document.createElement('time');
+            date.dateTime = article.dateAdded;
+            date.textContent = formatDate(article.dateAdded, state.language);
+            link.append(date);
+          }
+
+          nav.append(link);
+        });
+
+        $('#no-results').hidden = filteredArticles.length !== 0;
+      }
+
+      function renderArticle() {
+        const article = state.article;
+        const content = article[state.language];
+        if (!content) return;
+
+        const articleDate = $('#article-date');
+        articleDate.hidden = !article.date;
+        articleDate.dateTime = article.date || '';
+        articleDate.textContent = article.date ? formatDate(article.date, state.language) : '';
+        $('#article-meta-separator').hidden = !article.date;
+        $('#article-title').textContent = content.title;
+        $('#article-deck').textContent = content.deck || '';
+        $('#article-author').textContent = article.author || '';
+
+        const sourceRow = $('#article-source-row');
+        const sourceElement = $('#article-source');
+        sourceElement.textContent = article.source || '';
+        sourceRow.hidden = !article.source;
+
+        const tags = article.tags || [];
+        const isSpotlight = tags.includes('in-the-spotlight');
+        const isMjHof = tags.includes('mj-hof');
+        const articleEl = $('#article');
+        articleEl.classList.add('article--preview');
+        articleEl.classList.toggle('is-spotlight', isSpotlight);
+        articleEl.classList.toggle('is-mj-hof', isMjHof);
+
+        let spotlightEyebrow = $('#spotlight-eyebrow');
+        if (isSpotlight || isMjHof) {
+          if (!spotlightEyebrow) {
+            spotlightEyebrow = document.createElement('p');
+            spotlightEyebrow.id = 'spotlight-eyebrow';
+            spotlightEyebrow.className = 'spotlight-eyebrow';
+            $('.article-header').prepend(spotlightEyebrow);
+          }
+          const eyebrowIcon = isMjHof ? goatIconSvg : spotlightIconSvg;
+          const eyebrowText = isMjHof
+            ? uiText[state.language].mjHofEyebrow
+            : uiText[state.language].spotlightEyebrow;
+          spotlightEyebrow.innerHTML = `${eyebrowIcon}<span>${eyebrowText}</span>`;
+          spotlightEyebrow.hidden = false;
+        } else if (spotlightEyebrow) {
+          spotlightEyebrow.hidden = true;
+        }
+
+        const previewBody = $('#article-body');
+        previewBody.replaceChildren();
+        if (content.previewText) {
+          const p = document.createElement('p');
+          p.textContent = content.previewText;
+          previewBody.append(p);
+        }
+
+        const continueLink = $('#article-continue');
+        if (continueLink) {
+          continueLink.href = `/articles/${state.language}/${article.id}.html#article`;
+          continueLink.textContent = uiText[state.language].continueReading;
+        }
+
+        $('#reading-time').textContent = `${content.readingMinutes || 1} ${uiText[state.language].minute}`;
+        document.title = uiText[state.language].homeTitle;
+
+        $('#article-tags').innerHTML = tags
+          .map(tag => {
+            const label = tagLabels[tag]?.[state.language] || tag;
+            const active = state.selectedTag === tag;
+            return `<button type="button" class="article-tag${active ? ' active' : ''}" data-filter-tag="${tag}" aria-pressed="${active}">${formatHashtag(label)}</button>`;
+          })
+          .join('');
+
+        renderNavigation();
+      }
+
+      function updateThemeLabel() {
+        const isDark = document.documentElement.dataset.theme === 'dark';
+        const label = isDark ? uiText[state.language].lightMode : uiText[state.language].darkMode;
+        const btn = $('#theme-toggle');
+        if (btn) {
+          btn.setAttribute('aria-label', label);
+          btn.title = label;
+        }
+      }
+
+      function updateFilterControls() {
+        const hasActiveFilter = Boolean(state.selectedTag) || Boolean(state.searchQuery.trim());
+        $('#clear-filters').hidden = !hasActiveFilter;
+      }
+
+      function updateArticleTagStates() {
+        $$('#article-tags [data-filter-tag], #site-nav [data-filter-tag]').forEach(button => {
+          const active = button.dataset.filterTag === state.selectedTag;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+      }
+
+      function toggleTagFilter(tag, options = {}) {
+        state.selectedTag = state.selectedTag === tag ? null : tag;
+        renderTagFilters();
+        renderNavigation();
+        updateFilterControls();
+        updateArticleTagStates();
+
+        const isMobile = window.matchMedia(
+          '(max-width: 820px), (max-height: 500px) and (max-width: 1024px), (hover: none) and (pointer: coarse) and (max-width: 960px)'
+        ).matches;
+        if (isMobile || options.fromNav) {
+          $('#article-list-title')?.scrollIntoView({
+            behavior: 'smooth',
+            block: isMobile ? 'start' : 'nearest'
+          });
+        }
+      }
+
+      function setLanguage(language) {
+        state.language = language;
+        try { localStorage.setItem('language', language); } catch {}
+        renderUI();
+        renderTagFilters();
+        renderArticle();
+        updateFilterControls();
+        updateThemeLabel();
+      }
+
+      $('#clear-filters')?.addEventListener('click', () => {
+        state.searchQuery = '';
+        state.selectedTag = null;
+        $('#article-search').value = '';
+        renderTagFilters();
+        renderNavigation();
+        updateFilterControls();
+        updateArticleTagStates();
+      });
+
+      $$('[data-language]').forEach(button => {
+        button.addEventListener('click', () => setLanguage(button.dataset.language));
+      });
+
+      $('#theme-toggle')?.addEventListener('click', () => {
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        try { localStorage.setItem('theme', theme); } catch {}
+        updateThemeLabel();
+      });
+
+      $('.menu-toggle')?.addEventListener('click', event => {
+        const open = $('#site-nav').classList.toggle('open');
+        event.currentTarget.setAttribute('aria-expanded', String(open));
+      });
+
+      $('#back-to-top')?.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+
+      $('#article-search')?.addEventListener('input', event => {
+        state.searchQuery = event.target.value;
+        renderNavigation();
+        updateFilterControls();
+      });
+
+      document.addEventListener('click', event => {
+        const tagButton = event.target.closest('[data-filter-tag]');
+        if (!tagButton) return;
+
+        const fromNav = Boolean(tagButton.closest('#site-nav'));
+        if (fromNav) {
+          $('#site-nav')?.classList.remove('open');
+          $('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+          const targetArticle =
+            tagButton.dataset.filterTag === 'mj-hof'
+              ? ARTICLES.find(a => a.id === 'sam-smith-mj-hof-part-1-introduction' && a[state.language]) ||
+                ARTICLES.find(a => (a.tags || []).includes('mj-hof') && a[state.language])
+              : ARTICLES.find(a => (a.tags || []).includes(tagButton.dataset.filterTag) && a[state.language]);
+
+          if (targetArticle) {
+            location.href = `/articles/${state.language}/${targetArticle.id}.html?filter=${encodeURIComponent(tagButton.dataset.filterTag)}#article`;
+            return;
+          }
+        }
+
+        toggleTagFilter(tagButton.dataset.filterTag, { fromNav });
+      });
+
+      renderUI();
+      renderTagFilters();
+      renderArticle();
+      updateFilterControls();
+      updateThemeLabel();
+    })();
+  </script>
+</BaseLayout>

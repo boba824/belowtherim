@@ -1,0 +1,445 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Header from '../../../components/Header.astro';
+import Hero from '../../../components/Hero.astro';
+import Sidebar from '../../../components/Sidebar.astro';
+import ShareBar from '../../../components/ShareBar.astro';
+import RelatedArticles from '../../../components/RelatedArticles.astro';
+import Footer from '../../../components/Footer.astro';
+import {
+  getAllArticles,
+  getArticlesByLanguage,
+  getAvailableLanguages,
+  getAvailableTags,
+  getRelatedArticles,
+  getSeriesUrls,
+  type ArticleEntry
+} from '../../../data/articles';
+import {
+  articlePath,
+  DOMAIN,
+  formatDate,
+  formatTagLabel,
+  labels,
+  tagLabels,
+  type Language
+} from '../../../data/i18n';
+
+export async function getStaticPaths() {
+  const allArticles = await getAllArticles();
+
+  return allArticles.map(entry => ({
+    params: {
+      lang: entry.data.language,
+      id: entry.data.articleId
+    },
+    props: {
+      entry,
+      allArticles
+    }
+  }));
+}
+
+interface Props {
+  entry: ArticleEntry;
+  allArticles: ArticleEntry[];
+}
+
+const { entry, allArticles } = Astro.props;
+const article = entry.data;
+const language = article.language as Language;
+const ui = labels[language];
+
+const { Content } = await render(entry);
+
+const langArticles = getArticlesByLanguage(allArticles, language);
+const availableLanguages = getAvailableLanguages(allArticles, article.articleId);
+const availableTags = getAvailableTags(langArticles);
+const related = getRelatedArticles(langArticles, entry);
+const { latestSpotlightUrl, latestMjHofUrl } = getSeriesUrls(langArticles, language);
+
+const currentPath = articlePath(language, article.articleId);
+const canonical = `${DOMAIN}${currentPath}`;
+const description = article.seoDescription || article.deck || article.title;
+const pageTitle = `${article.title} — ${ui.brand}`;
+const locale = language === 'hu' ? 'hu_HU' : 'en_US';
+const imageUrl = article.leadImage ? `${DOMAIN}${article.leadImage}` : null;
+
+const isSpotlight = article.tags.includes('in-the-spotlight');
+const isMjHof = article.tags.includes('mj-hof');
+
+const jsonLd: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: article.title,
+  description,
+  inLanguage: language,
+  url: canonical,
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': canonical
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: ui.brand,
+    url: `${DOMAIN}/`
+  }
+};
+
+if (article.author) {
+  jsonLd.author = {
+    '@type': 'Person',
+    name: article.author
+  };
+}
+if (imageUrl) {
+  jsonLd.image = [imageUrl];
+}
+if (article.tags.length > 0) {
+  jsonLd.keywords = article.tags
+    .map(tag => tagLabels[tag]?.[language] || tag)
+    .join(', ');
+}
+---
+
+<BaseLayout
+  language={language}
+  title={pageTitle}
+  description={description}
+  canonical={canonical}
+>
+  <Fragment slot="head">
+    {availableLanguages.map(lang => (
+      <link rel="alternate" hreflang={lang} href={`${DOMAIN}${articlePath(lang, article.articleId)}`} />
+    ))}
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content={ui.brand} />
+    <meta property="og:title" content={article.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={locale} />
+    {availableLanguages
+      .filter(lang => lang !== language)
+      .map(lang => (
+        <meta property="og:locale:alternate" content={lang === 'hu' ? 'hu_HU' : 'en_US'} />
+      ))}
+    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={article.title} />
+    <meta name="twitter:description" content={description} />
+    {imageUrl && (
+      <>
+        <meta property="og:image" content={imageUrl} />
+        <meta name="twitter:image" content={imageUrl} />
+        {article.leadImageAlt && (
+          <>
+            <meta property="og:image:alt" content={article.leadImageAlt} />
+            <meta name="twitter:image:alt" content={article.leadImageAlt} />
+          </>
+        )}
+      </>
+    )}
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd, null, 2)} />
+  </Fragment>
+
+  <Header
+    language={language}
+    articleId={article.articleId}
+    availableLanguages={availableLanguages}
+    latestSpotlightUrl={latestSpotlightUrl}
+    latestMjHofUrl={latestMjHofUrl}
+  />
+
+  <main>
+    <div class="page-layout">
+      <Hero language={language} />
+
+      <Sidebar
+        language={language}
+        articles={langArticles}
+        tags={availableTags}
+        currentId={article.articleId}
+      />
+
+      <article
+        id="article"
+        class:list={['article', { 'is-spotlight': isSpotlight, 'is-mj-hof': isMjHof }]}
+        tabindex="-1"
+      >
+        <header class="article-header">
+          {isMjHof ? (
+            <p class="spotlight-eyebrow">
+              <svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 8C6 5 3.5 4.2 3 5.5c-.4 1 1 2.7 3 3.5" />
+                <path d="M16 8c2-3 4.5-3.8 5-2.5.4 1-1 2.7-3 3.5" />
+                <path d="M7.5 9.5L9 17l3 3.5L15 17l1.5-7.5-4.5-2z" fill="currentColor" fill-opacity="0.18" />
+                <path d="M10.5 19.5L12 22l1.5-2.5" />
+              </svg>
+              <span>{ui.mjHofEyebrow}</span>
+            </p>
+          ) : isSpotlight ? (
+            <p class="spotlight-eyebrow">
+              <svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 3h6" />
+                <path d="M10 3l-1 4h6l-1-4" />
+                <path d="M9 7L4.5 19h15L15 7z" fill="currentColor" fill-opacity="0.2" />
+                <ellipse cx="12" cy="19.5" rx="7.5" ry="1.8" />
+              </svg>
+              <span>{ui.spotlightEyebrow}</span>
+            </p>
+          ) : null}
+
+          <ShareBar language={language} />
+
+          <div class="article-meta">
+            {article.date && (
+              <>
+                <time id="article-date" datetime={article.date}>
+                  {formatDate(article.date, language)}
+                </time>
+                <span aria-hidden="true"> • </span>
+              </>
+            )}
+            <span id="reading-time">{article.readingMinutes || 1} {ui.minute}</span>
+          </div>
+
+          <div id="article-tags" class="article-tags">
+            {article.tags.map(tag => (
+              <button
+                type="button"
+                class="article-tag"
+                data-filter-tag={tag}
+                aria-pressed="false"
+              >
+                {formatTagLabel(tag, language)}
+              </button>
+            ))}
+          </div>
+
+          <h1 id="article-title">{article.title}</h1>
+          {article.deck && <p id="article-deck" class="article-deck">{article.deck}</p>}
+        </header>
+
+        {article.disclaimer && (
+          <div id="article-disclaimer" class="disclaimer">{article.disclaimer}</div>
+        )}
+
+        <div id="article-body" class="article-body">
+          <Content />
+        </div>
+
+        <footer class="article-footer">
+          <div class="article-credits">
+            {article.author && (
+              <p><span>{ui.authorLabel}</span> <strong id="article-author">{article.author}</strong></p>
+            )}
+            {article.source && (
+              <p id="article-source-row"><span>{ui.sourceLabel}</span> <strong id="article-source">{article.source}</strong></p>
+            )}
+          </div>
+          <a href="#article" class="text-button">{ui.backToTopLabel}</a>
+        </footer>
+
+        <RelatedArticles language={language} articles={related} />
+      </article>
+    </div>
+  </main>
+
+  <Footer language={language} />
+
+  <script is:inline>
+    (() => {
+      const language = document.documentElement.lang === 'en' ? 'en' : 'hu';
+      const themeLabels = {
+        hu: { lightMode: 'Világos téma bekapcsolása', darkMode: 'Sötét téma bekapcsolása' },
+        en: { lightMode: 'Turn on light theme', darkMode: 'Turn on dark theme' }
+      };
+
+      const themeButton = document.querySelector('#theme-toggle');
+      const menuButton = document.querySelector('.menu-toggle');
+      const navigation = document.querySelector('#site-nav');
+
+      function updateThemeLabel() {
+        if (!themeButton) return;
+        const dark = document.documentElement.dataset.theme === 'dark';
+        const label = dark ? themeLabels[language].lightMode : themeLabels[language].darkMode;
+        themeButton.setAttribute('aria-label', label);
+        themeButton.title = label;
+      }
+
+      themeButton?.addEventListener('click', () => {
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        try { localStorage.setItem('theme', theme); } catch {}
+        updateThemeLabel();
+      });
+
+      function closeMenu() {
+        if (!menuButton || !navigation) return;
+        menuButton.setAttribute('aria-expanded', 'false');
+        navigation.classList.remove('open');
+      }
+
+      menuButton?.addEventListener('click', () => {
+        if (!navigation) return;
+        const expanded = menuButton.getAttribute('aria-expanded') !== 'true';
+        menuButton.setAttribute('aria-expanded', String(expanded));
+        navigation.classList.toggle('open', expanded);
+      });
+
+      navigation?.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', closeMenu);
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menuButton?.getAttribute('aria-expanded') === 'true') {
+          closeMenu();
+          menuButton.focus();
+        }
+      });
+
+      document.querySelectorAll('.language-switch a').forEach(link => {
+        link.addEventListener('click', () => {
+          try { localStorage.setItem('language', link.lang); } catch {}
+        });
+      });
+
+      const filterPanel = document.querySelector('#archive-filters');
+      const searchInput = document.querySelector('#article-search');
+      const clearButton = document.querySelector('#clear-filters');
+      const noResults = document.querySelector('#no-results');
+      const filterButtons = [...document.querySelectorAll('#tag-filters [data-filter-tag], #article-tags [data-filter-tag], #site-nav [data-filter-tag]')];
+      const articleLinks = [...document.querySelectorAll('#article-navigation .article-link')].map(link => ({
+        link,
+        search: normalizeSearch(link.dataset.search || ''),
+        tags: JSON.parse(link.dataset.tags || '[]')
+      }));
+
+      const initialFilter = new URLSearchParams(location.search).get('filter');
+      let selectedTag = initialFilter && filterButtons.some(button => button.dataset.filterTag === initialFilter)
+        ? initialFilter
+        : null;
+
+      function normalizeSearch(value) {
+        return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase(language).trim();
+      }
+
+      function applyFilters() {
+        const query = normalizeSearch(searchInput.value);
+        let visibleCount = 0;
+
+        articleLinks.forEach(item => {
+          const visible = (!query || item.search.includes(query)) &&
+            (!selectedTag || item.tags.includes(selectedTag)) &&
+            (!item.tags.includes('mj-hof') || selectedTag === 'mj-hof');
+          item.link.hidden = !visible;
+          if (visible) visibleCount++;
+        });
+
+        filterButtons.forEach(button => {
+          const active = button.dataset.filterTag === selectedTag;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+
+        clearButton.hidden = !query && !selectedTag;
+        noResults.hidden = visibleCount !== 0;
+      }
+
+      if (filterPanel && searchInput && clearButton && noResults) {
+        searchInput.addEventListener('input', applyFilters);
+
+        filterButtons.forEach(button => {
+          button.addEventListener('click', () => {
+            if (button.closest('#site-nav')) {
+              closeMenu();
+              const targetHref = button.dataset.seriesHref;
+              if (targetHref && new URL(targetHref, location.origin).pathname !== location.pathname) {
+                location.href = targetHref;
+                return;
+              }
+              selectedTag = selectedTag === button.dataset.filterTag ? null : button.dataset.filterTag;
+            } else {
+              selectedTag = selectedTag === button.dataset.filterTag ? null : button.dataset.filterTag;
+            }
+
+            applyFilters();
+
+            const isMobile = window.matchMedia('(max-width: 820px), (max-height: 500px) and (max-width: 1024px), (hover: none) and (pointer: coarse) and (max-width: 960px)').matches;
+            if ((button.closest('#article-tags') && isMobile) || button.closest('#site-nav')) {
+              document.querySelector('#article-list-title')?.scrollIntoView({
+                behavior: 'smooth',
+                block: isMobile ? 'start' : 'nearest'
+              });
+            }
+          });
+        });
+
+        clearButton.addEventListener('click', () => {
+          searchInput.value = '';
+          selectedTag = null;
+          applyFilters();
+          searchInput.focus();
+        });
+
+        filterPanel.hidden = false;
+        applyFilters();
+      }
+
+      updateThemeLabel();
+
+      const shareButton = document.querySelector('#share-article');
+      const copyLinkButton = document.querySelector('#copy-article-link');
+      const shareStatus = document.querySelector('#share-status');
+      const isEnglish = document.documentElement.lang === 'en';
+      const shareUrl = new URL(location.pathname, location.origin).href;
+      const shareTitle = document.querySelector('#article-title')?.textContent.trim() || document.title;
+
+      let statusTimer;
+
+      function showShareStatus(message) {
+        if (!shareStatus) return;
+        clearTimeout(statusTimer);
+        shareStatus.textContent = message;
+        statusTimer = setTimeout(() => {
+          shareStatus.textContent = '';
+        }, 3000);
+      }
+
+      async function copyArticleLink() {
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+          await navigator.clipboard.writeText(shareUrl);
+          showShareStatus(isEnglish ? 'Link copied.' : 'Link másolva.');
+        } catch {
+          window.prompt(
+            isEnglish ? 'Copy this article link:' : 'Másold ki a cikk linkjét:',
+            shareUrl
+          );
+        }
+      }
+
+      if (shareButton) {
+        shareButton.hidden = false;
+        shareButton.addEventListener('click', async () => {
+          if (typeof navigator.share !== 'function') {
+            await copyArticleLink();
+            return;
+          }
+          try {
+            await navigator.share({ title: shareTitle, url: shareUrl });
+          } catch (error) {
+            if (error.name !== 'AbortError') {
+              await copyArticleLink();
+            }
+          }
+        });
+      }
+
+      if (copyLinkButton) {
+        copyLinkButton.hidden = false;
+        copyLinkButton.addEventListener('click', copyArticleLink);
+      }
+    })();
+  </script>
+</BaseLayout>

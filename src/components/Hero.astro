@@ -1,0 +1,36 @@
+---
+import { labels, type Language } from '../data/i18n';
+
+interface Props {
+  language: Language;
+  isHome?: boolean;
+}
+
+const { language, isHome = false } = Astro.props;
+const ui = labels[language];
+const TitleTag = isHome ? 'h1' : 'p';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <p class="eyebrow" data-ui="eyebrow">{ui.eyebrow}</p>
+  <div class="hero-heading">
+    <div class="hero-logo">
+      <img src="/assets/hero-logo-mj.png" alt="" aria-hidden="true" />
+    </div>
+    <TitleTag id="hero-title"><span class="hero-title-part hero-title-blue" data-ui="heroTitleFirst">{ui.heroTitleFirst}</span><span class="hero-title-part hero-title-white" data-ui="heroTitleSecond">{ui.heroTitleSecond}</span><span class="hero-title-part hero-title-red" data-ui="heroTitleThird">{ui.heroTitleThird}</span></TitleTag>
+  </div>
+  <p data-ui="heroText">{ui.heroText}</p>
+</section>
+
+<script is:inline>
+  (() => {
+    const image = document.querySelector('.hero-logo img');
+    if (!image) return;
+    const logos = [
+      '/assets/hero-logo-mj.png',
+      '/assets/hero-logo-kb.png',
+      '/assets/hero-logo-lbj.png'
+    ];
+    image.src = logos[Math.floor(Math.random() * logos.length)];
+  })();
+</script>
