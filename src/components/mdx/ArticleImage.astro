@@ -1,0 +1,23 @@
+---
+interface Props {
+  src: string;
+  alt?: string;
+  caption?: string;
+  layout?: 'portrait' | 'default';
+  eager?: boolean;
+}
+
+const { src, alt = '', caption = '', layout = 'default', eager = false } = Astro.props;
+const normalizedSrc = src.startsWith('/') ? src : `/${src.replace(/^\/+/, '')}`;
+const isPortrait = layout === 'portrait';
+---
+
+<figure class:list={['article-image', { portrait: isPortrait }]}>
+  <img
+    src={normalizedSrc}
+    alt={alt}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

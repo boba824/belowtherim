@@ -1,0 +1,29 @@
+---
+import type { ArticleEntry } from '../data/articles';
+import { articlePath, labels, type Language } from '../data/i18n';
+
+interface Props {
+  language: Language;
+  articles: ArticleEntry[];
+}
+
+const { language, articles } = Astro.props;
+const ui = labels[language];
+---
+
+{articles.length > 0 && (
+  <section class="related-articles" aria-labelledby="related-articles-title">
+    <h2 id="related-articles-title">{ui.relatedArticlesLabel}</h2>
+    <div class="related-articles-grid">
+      {articles.map(article => (
+        <a
+          class="related-article-link"
+          href={`${articlePath(language, article.data.articleId)}#article`}
+        >
+          <h3>{article.data.title}</h3>
+          {article.data.deck && <p>{article.data.deck}</p>}
+        </a>
+      ))}
+    </div>
+  </section>
+)}

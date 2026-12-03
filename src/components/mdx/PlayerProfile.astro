@@ -1,0 +1,44 @@
+---
+interface ProfileItem {
+  label: string;
+  value: string;
+}
+
+interface Props {
+  title?: string;
+  items: ProfileItem[];
+}
+
+const { title = '', items = [] } = Astro.props;
+---
+
+<aside class="player-profile" aria-label={title || 'Player profile'}>
+  {title && (
+    <p class="player-profile-title">
+      <svg
+        class="spotlight-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.9"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 3h6" />
+        <path d="M10 3l-1 4h6l-1-4" />
+        <path d="M9 7L4.5 19h15L15 7z" fill="currentColor" fill-opacity="0.2" />
+        <ellipse cx="12" cy="19.5" rx="7.5" ry="1.8" />
+      </svg>
+      <span>{title}</span>
+    </p>
+  )}
+  <dl class="player-profile-grid">
+    {items.map(item => (
+      <div class="player-profile-item">
+        <dt>{item.label}</dt>
+        <dd>{item.value}</dd>
+      </div>
+    ))}
+  </dl>
+</aside>

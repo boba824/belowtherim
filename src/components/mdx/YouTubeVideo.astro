@@ -1,0 +1,32 @@
+---
+interface Props {
+  src: string;
+  title?: string;
+  caption?: string;
+}
+
+const { src, title = 'Videó', caption = '' } = Astro.props;
+
+function toEmbedUrl(value: string): string {
+  const match = String(value).match(
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
+  );
+  if (match) {
+    return `https://www.youtube-nocookie.com/embed/${match[1]}`;
+  }
+  return value;
+}
+
+const embedUrl = toEmbedUrl(src);
+---
+
+<figure class="article-video">
+  <iframe
+    src={embedUrl}
+    title={title}
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    allowfullscreen
+    loading="lazy"
+  ></iframe>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
