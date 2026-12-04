@@ -110,7 +110,8 @@ export const tagLabels: Record<string, { hu: string; en: string }> = {
   'playoffs': { hu: 'Rájátszás', en: 'Playoffs' },
   'in-the-spotlight': { hu: 'Reflektorfényben', en: 'InTheSpotlight' },
   'dikembe-mutombo': { hu: 'Mutombo', en: 'Mutombo' },
-  'mj-hof': { hu: 'MJ.HOF', en: 'MJ.HOF' }
+  'mj-hof': { hu: 'MJ.HOF', en: 'MJ.HOF' },
+  'iconic-teams': { hu: 'Ikonikus Csapatok', en: 'Iconic Teams' }
 };
 
 export function formatTagLabel(tag: string, language: Language): string {
